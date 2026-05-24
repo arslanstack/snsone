@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>S&amp;S Builders — Responsive Views (Desktop · Tablet · Mobile)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <link rel="icon" type="image/svg+xml" href="assets/brand/mark.svg" />
+
+  <style>
+    /* Outer chrome */
+    html, body { background: #2A2A2A; margin: 0; font-family: "Inter", system-ui, sans-serif; color: #F7F6F2; }
+    .iframe-card { background: #F7F6F2; border: 1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; }
+    .iframe-card .iframe-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px;
+      background: #1A1A1A;
+      color: #F7F6F2;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .iframe-card .iframe-head .device { color: #C9943A; }
+    .iframe-card .iframe-body { position: relative; overflow: hidden; flex: 1; }
+    .iframe-card iframe { display: block; border: 0; transform-origin: top left; background: #F7F6F2; }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <script type="text/babel" src="design-canvas.jsx"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useEffect, useRef, useState } = React;
+
+    /* Iframe runs at native device width and is the same width as its artboard,
+       so no scaling is needed — the canvas itself handles pan/zoom. */
+    function SectionFrame({ width, height, scrollTarget }) {
+      const iframeRef = useRef(null);
+      const [ready, setReady] = useState(false);
+
+      // After load + a beat, scroll to section. Re-run if the iframe re-emits load.
+      const seek = () => {
+        const ifr = iframeRef.current;
+        if (!ifr || !ifr.contentWindow) return;
+        try {
+          const doc = ifr.contentDocument;
+          if (!scrollTarget) return;
+          // wait for layout: try a few times
+          let attempts = 0;
+          const tryIt = () => {
+            const targetEl = doc.querySelector(scrollTarget);
+            if (targetEl) {
+              const top = targetEl.getBoundingClientRect().top + ifr.contentWindow.scrollY;
+              ifr.contentWindow.scrollTo(0, Math.max(0, top - 1));
+              setReady(true);
+            } else if (attempts++ < 12) {
+              setTimeout(tryIt, 250);
+            }
+          };
+          // initial delay so React app inside iframe has mounted
+          setTimeout(tryIt, 400);
+        } catch (e) {}
+      };
+
+      return (
+        <iframe
+          ref={iframeRef}
+          src="prototype.html"
+          onLoad={seek}
+          title={scrollTarget}
+          style={{ width: width + 'px', height: height + 'px', border: 0, display: 'block', background: '#F7F6F2', opacity: ready ? 1 : 0, transition: 'opacity 300ms' }}
+        />
+      );
+    }
+
+    const SECTIONS = [
+      { id: "hero",   label: "Hero",          target: "#top",      cropD: 900, cropT: 1000, cropM: 760 },
+      { id: "marquee",label: "Trust Marquee", target: ".marquee",  cropD: 100, cropT: 100,  cropM: 100 },
+      { id: "about",  label: "About",         target: "#about",    cropD: 900, cropT: 1100, cropM: 1200 },
+      { id: "services",label: "Services",     target: "#services", cropD: 900, cropT: 800,  cropM: 1100 },
+      { id: "work",   label: "Featured Work", target: "#work",     cropD: 1100,cropT: 1000, cropM: 1200 },
+      { id: "why",    label: "Why Choose Us", target: ".why-grid", cropD: 800, cropT: 900,  cropM: 1100 },
+      { id: "test",   label: "Testimonials",  target: ".testimonials", cropD: 700, cropT: 700, cropM: 700 },
+      { id: "cta",    label: "CTA Banner",    target: ".cta",      cropD: 600, cropT: 500,  cropM: 500 },
+      { id: "contact",label: "Contact",       target: "#contact",  cropD: 1100,cropT: 1100, cropM: 1400 },
+      { id: "footer", label: "Footer",        target: ".footer",   cropD: 500, cropT: 700,  cropM: 800 },
+    ];
+
+    function App() {
+      const sections = [];
+      SECTIONS.forEach((s, i) => {
+        sections.push(
+          <DCSection id={s.id} title={`${String(i+1).padStart(2,'0')} — ${s.label}`} key={s.id}>
+            <DCArtboard id={`${s.id}-d`} label="Desktop · 1440" width={1440} height={s.cropD} style={{ background:"#F7F6F2" }}>
+              <SectionFrame width={1440} height={s.cropD} scrollTarget={s.target} />
+            </DCArtboard>
+            <DCArtboard id={`${s.id}-t`} label="Tablet · 768" width={768} height={s.cropT} style={{ background:"#F7F6F2" }}>
+              <SectionFrame width={768} height={s.cropT} scrollTarget={s.target} />
+            </DCArtboard>
+            <DCArtboard id={`${s.id}-m`} label="Mobile · 390" width={390} height={s.cropM} style={{ background:"#F7F6F2" }}>
+              <SectionFrame width={390} height={s.cropM} scrollTarget={s.target} />
+            </DCArtboard>
+          </DCSection>
+        );
+      });
+
+      return (
+        <DesignCanvas>
+          {sections}
+        </DesignCanvas>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
